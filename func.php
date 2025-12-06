@@ -1,5 +1,44 @@
 <?php
 session_start();
+require_once __DIR__ . '/bootstrap.php';
+
+// If using composer autoload and PSR-4, the Database class is autoloaded.
+// Otherwise require the file directly:
+// require_once __DIR__ . '/src/Database.php';
+
+use HMS\Database;
+
+/**
+ * Execute a query with prepared statements and return PDOStatement
+ *
+ * @param string $sql
+ * @param array $params
+ * @return \PDOStatement
+ */
+function db_query(string $sql, array $params = []): \PDOStatement
+{
+    $pdo = Database::getConnection();
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    return $stmt;
+}
+
+/**
+ * Fetch all rows
+ */
+function db_fetch_all(string $sql, array $params = []): array
+{
+    return db_query($sql, $params)->fetchAll();
+}
+
+/**
+ * Fetch single row
+ */
+function db_fetch_one(string $sql, array $params = [])
+{
+    return db_query($sql, $params)->fetch() ?: null;
+}
+
 $con=mysqli_connect("localhost","root","","myhmsdb");
 if(isset($_POST['patsub'])){
 	$email=$_POST['email'];
@@ -35,8 +74,6 @@ if(isset($_POST['update_data']))
 	if($result)
 		header("Location:updated.php");
 }
-
-
 
 
 // function display_docs()
@@ -120,7 +157,6 @@ function display_admin_panel(){
 
 
 
-
   <div class="col-md-8">
     <div class="tab-content" id="nav-tabContent">
       <div class="tab-pane fade show active" id="list-home" role="tabpanel" aria-labelledby="list-home-list">
@@ -146,10 +182,6 @@ function display_admin_panel(){
                      <option value="Dr. Punam Shaw">Dr. Punam Shaw</option>
                       <option value="Dr. Ashok Goyal">Dr. Ashok Goyal</option> -->
                       <?php display_docs();?>
-
-
-
-
                     </select>
                   </div><br><br>
                   <div class="col-md-4"><label>Payment:</label></div>
