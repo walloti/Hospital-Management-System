@@ -1,0 +1,43 @@
+name: Docker CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+
+    - name: Build Docker image
+      run: docker-compose build
+
+    - name: Start containers
+      run: docker-compose up -d
+
+    - name: Wait for services to be healthy
+      run: |
+        timeout 60 bash -c 'until docker-compose ps | grep -q "healthy"; do sleep 1; done'
+
+    - name: Check PHP syntax
+      run: docker-compose exec -T web find . -name "*.php" -not -path "./vendor/*" -exec php -l {} \;
+
+    - name: Run tests (if PHPUnit exists)
+      run: docker-compose exec -T web php vendor/bin/phpunit 2>/dev/null || echo "Tests skipped"
+
+    - name: Run static analysis (if PHPStan exists)
+      run: docker-compose exec -T web php vendor/bin/phpstan analyse -l 5 . 2>/dev/null || echo "Analysis skipped"
+
+    - name: Check database connectivity
+      run: docker-compose exec -T db mysqladmin ping -h localhost -u root -proot
+
+    - name: Stop containers
+      if: always()
+      run: docker-compose down

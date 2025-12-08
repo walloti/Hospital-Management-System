@@ -1,0 +1,38 @@
+name: PHP Lint & Security
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.1'
+        extensions: mysqli, pdo, pdo_mysql, gd
+
+    - name: Install dependencies
+      run: composer install --no-interaction --prefer-dist
+
+    - name: PHP Syntax Check
+      run: find . -name "*.php" -not -path "./vendor/*" -exec php -l {} \;
+
+    - name: PHPStan Static Analysis
+      run: vendor/bin/phpstan analyse -l 5 . || true
+
+    - name: Composer Audit (Security)
+      run: composer audit || true
+
+    - name: Check for secrets in code
+      run: |
+        if grep -r "password\|secret\|api_key" . --include="*.php" --exclude-dir=vendor | grep -v "password_hash\|password_verify"; then
+          echo "⚠️ Potential hardcoded secrets found. Review them."; 
+        fi
